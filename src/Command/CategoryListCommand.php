@@ -21,13 +21,6 @@ class CategoryListCommand extends CategoryCommandBase {
   /**
    * {@inheritdoc}
    */
-  protected function configure(): void {
-    $this->addUsages(['acs:category:list']);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
   protected function process(InputInterface $input): string {
     $this->switchToAdmin();
 

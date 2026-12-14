@@ -20,13 +20,6 @@ class HealthCommand extends GenerationCommandBase {
   /**
    * {@inheritdoc}
    */
-  protected function configure(): void {
-    $this->addUsages(['acs:health']);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
   protected function process(InputInterface $input): string {
     $this->switchToAdmin();
 

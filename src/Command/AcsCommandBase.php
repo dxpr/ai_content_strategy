@@ -68,7 +68,11 @@ abstract class AcsCommandBase extends Command {
   protected function addUsages(array $usages): static {
     $names = array_map(static fn(string $name): string => preg_quote($name, '/'), array_merge([(string) $this->getName()], $this->getAliases()));
     foreach ($usages as $usage) {
-      $this->addUsage((string) preg_replace('/^(' . implode('|', $names) . ')(\s+|$)/', '', $usage));
+      $usage = (string) preg_replace('/^(' . implode('|', $names) . ')(\s+|$)/', '', $usage);
+      // A bare command line adds nothing to the synopsis Symfony shows.
+      if ($usage !== '') {
+        $this->addUsage($usage);
+      }
     }
     return $this;
   }

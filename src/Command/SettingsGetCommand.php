@@ -29,13 +29,6 @@ class SettingsGetCommand extends AcsCommandBase {
   /**
    * {@inheritdoc}
    */
-  protected function configure(): void {
-    $this->addUsages(['acs:settings:get']);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
   protected function process(InputInterface $input): string {
     $this->switchToAdmin();
 

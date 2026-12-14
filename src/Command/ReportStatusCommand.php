@@ -20,13 +20,6 @@ class ReportStatusCommand extends ReportCommandBase {
   /**
    * {@inheritdoc}
    */
-  protected function configure(): void {
-    $this->addUsages(['acs:report:status']);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
   protected function process(InputInterface $input): string {
     $this->switchToAdmin();
 
