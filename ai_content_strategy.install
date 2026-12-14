@@ -108,8 +108,14 @@ function ai_content_strategy_uninstall() {
   // Delete recommendation category entities.
   $entity_type_manager = \Drupal::entityTypeManager();
   $storage = $entity_type_manager->getStorage('recommendation_category');
+  /** @var \Drupal\ai_content_strategy\Entity\RecommendationCategory[] $categories */
   $categories = $storage->loadMultiple();
   if ($categories) {
+    // Built-in (locked) categories refuse deletion unless their module is
+    // being uninstalled.
+    foreach ($categories as $category) {
+      $category->setUninstalling(TRUE);
+    }
     $storage->delete($categories);
   }
 
