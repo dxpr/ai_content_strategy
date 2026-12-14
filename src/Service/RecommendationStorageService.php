@@ -116,7 +116,7 @@ class RecommendationStorageService {
       ];
     }
 
-    return $stored_data;
+    return is_array($stored_data) ? $stored_data : NULL;
   }
 
   /**
