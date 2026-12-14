@@ -103,12 +103,12 @@ class RecommendationStorageService {
   public function getStoredData(): ?array {
     $stored_data = $this->keyValue->get(self::KV_KEY);
 
-    if (!$stored_data) {
+    if (!is_array($stored_data) || $stored_data === []) {
       return NULL;
     }
 
     // Handle legacy format (direct array without metadata).
-    if (is_array($stored_data) && !isset($stored_data['data'])) {
+    if (!isset($stored_data['data'])) {
       return [
         'data' => $stored_data,
         'timestamp' => NULL,

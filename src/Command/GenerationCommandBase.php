@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\ai_content_strategy\Drush\Commands;
+namespace Drupal\ai_content_strategy\Command;
 
 use Drupal\ai\AiProviderPluginManager;
 use Drupal\ai\OperationType\Chat\ChatInput;
@@ -13,239 +13,37 @@ use Drupal\ai_content_strategy\Service\CategoryPromptBuilder;
 use Drupal\ai_content_strategy\Service\ContentAnalyzer;
 use Drupal\ai_content_strategy\Service\RecommendationStorageService;
 use Drupal\ai_content_strategy\Service\StrategyGenerator;
-use Drupal\Component\Serialization\Json;
 use Drupal\Component\Uuid\UuidInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drush\Attributes as CLI;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Drush commands for generating AI content strategy recommendations.
+ * Base class for the commands that generate recommendations with AI.
  */
-class GenerationCommands extends AcsCommandsBase {
+abstract class GenerationCommandBase extends AcsCommandBase {
 
   public function __construct(
+    #[Autowire(service: 'ai_content_strategy.strategy_generator')]
     protected readonly StrategyGenerator $strategyGenerator,
+    #[Autowire(service: 'ai_content_strategy.recommendation_storage')]
     protected readonly RecommendationStorageService $storage,
+    #[Autowire(service: 'ai_content_strategy.content_analyzer')]
     protected readonly ContentAnalyzer $contentAnalyzer,
+    #[Autowire(service: 'entity_type.manager')]
     protected readonly EntityTypeManagerInterface $entityTypeManager,
+    #[Autowire(service: 'ai.provider')]
     protected readonly AiProviderPluginManager $aiProvider,
+    #[Autowire(service: 'ai.prompt_json_decode')]
     protected readonly PromptJsonDecoderInterface $promptJsonDecoder,
+    #[Autowire(service: 'ai_content_strategy.category_prompt_builder')]
     protected readonly CategoryPromptBuilder $categoryPromptBuilder,
+    #[Autowire(service: 'uuid')]
     protected readonly UuidInterface $uuid,
+    #[Autowire(service: 'config.factory')]
     protected readonly ConfigFactoryInterface $configFactory,
   ) {
     parent::__construct();
-  }
-
-  /**
-   * Checks AI provider health and configuration.
-   */
-  #[CLI\Command(name: 'acs:health', aliases: ['acs-h'])]
-  #[CLI\Help(description: '[YAML] Check AI provider configuration. Returns success/error with provider details.')]
-  #[CLI\Usage(name: 'drush acs:health', description: 'Check if AI is configured')]
-  public function health(): string {
-    $this->switchToAdmin();
-
-    $error = $this->strategyGenerator->checkHealth();
-    if ($error) {
-      return $this->error('AI provider not ready.', [(string) $error]);
-    }
-
-    $defaults = $this->aiProvider->getDefaultProviderForOperationType('chat');
-
-    return $this->success('AI provider is configured and ready.', [
-      'provider' => $defaults['provider_id'] ?? 'unknown',
-      'model' => $defaults['model_id'] ?? 'unknown',
-    ]);
-  }
-
-  /**
-   * Generates recommendations for all or one category.
-   */
-  #[CLI\Command(name: 'acs:generate', aliases: ['acs-g'])]
-  #[CLI\Option(name: 'category', description: 'Generate only for this category ID')]
-  #[CLI\Option(name: 'dry-run', description: 'Preview what would be generated without saving')]
-  #[CLI\Help(description: '[YAML] Generate AI content strategy recommendations. Requires -l for base URL. WARNING: without --category, this replaces ALL existing recommendations.')]
-  #[CLI\Usage(name: 'drush acs:generate -l https://example.com', description: 'Generate all recommendations')]
-  #[CLI\Usage(name: 'drush acs:generate --category=content_gaps -l https://example.com', description: 'Regenerate one category')]
-  #[CLI\Usage(name: 'drush acs:generate --dry-run -l https://example.com', description: 'Preview without saving')]
-  public function generate(
-    array $options = [
-      'category' => '',
-      'dry-run' => FALSE,
-    ],
-  ): string {
-    $this->switchToAdmin();
-
-    // If a specific category is requested, regenerate that category.
-    if (!empty($options['category'])) {
-      return $this->regenerateCategory(
-        $options['category'],
-        (bool) $options['dry-run'],
-      );
-    }
-
-    // Dry-run: preview what would happen without calling the AI API.
-    if ((bool) $options['dry-run']) {
-      $stored = $this->storage->getStoredData();
-      $has_existing = $stored && !empty($stored['data']);
-
-      $categories = $this->storage->loadEnabledCategories();
-
-      $data = [
-        'dry_run' => TRUE,
-        'enabled_categories' => array_keys($categories),
-        'category_count' => count($categories),
-      ];
-      if ($has_existing) {
-        $data['warning'] = 'Existing recommendations will be replaced.';
-      }
-      return $this->success('Dry run: would generate recommendations for all enabled categories.', $data);
-    }
-
-    try {
-      // Get sitemap data for metadata.
-      $sitemap_urls = $this->contentAnalyzer->getSitemapUrls();
-      $pages_count = count($sitemap_urls['urls'] ?? []);
-
-      // Generate recommendations (calls AI API).
-      $recommendations = $this->strategyGenerator->generateRecommendations();
-
-      // Ensure all items and ideas have UUIDs.
-      $recommendations = $this->storage->ensureUuids($recommendations);
-      $recommendations = $this->storage->ensureIdeaUuids($recommendations);
-
-      // Store results.
-      $timestamp = $this->storage->saveRecommendations(
-        $recommendations,
-        $pages_count,
-      );
-
-      // Count results.
-      $total_cards = 0;
-      foreach ($recommendations as $cards) {
-        if (is_array($cards)) {
-          $total_cards += count($cards);
-        }
-      }
-
-      return $this->success('Recommendations generated.', [
-        'generated_at' => date('c', $timestamp),
-        'pages_analyzed' => $pages_count,
-        'total_cards' => $total_cards,
-        'categories' => array_keys($recommendations),
-      ]);
-    }
-    catch (\Exception $e) {
-      return $this->error('Generation failed.', [$e->getMessage()]);
-    }
-  }
-
-  /**
-   * Generates more ideas for a specific card.
-   */
-  #[CLI\Command(name: 'acs:generate:more', aliases: ['acs-gm', 'acs:g:more'])]
-  #[CLI\Argument(name: 'section', description: 'Category machine name')]
-  #[CLI\Argument(name: 'uuid', description: 'Card UUID')]
-  #[CLI\Option(name: 'dry-run', description: 'Preview without saving')]
-  #[CLI\Help(description: '[YAML] Generate 5 more content ideas for a specific card.')]
-  #[CLI\Usage(name: 'drush acs:generate:more content_gaps UUID -l https://example.com', description: 'Generate more ideas for a card')]
-  public function generateMore(
-    string $section,
-    string $uuid,
-    array $options = ['dry-run' => FALSE],
-  ): string {
-    $this->switchToAdmin();
-
-    $card = $this->storage->getCardByUuid($section, $uuid);
-    if (!$card) {
-      return $this->notFound('Card', $uuid, 'acs:report');
-    }
-
-    $title = $card['title'] ?? '';
-    $existing_count = count($card['content_ideas'] ?? []);
-
-    // Dry-run: preview without calling the AI API.
-    if ((bool) $options['dry-run']) {
-      return $this->success(
-        sprintf('Dry run: would generate 5 new ideas for "%s".', $title),
-        [
-          'dry_run' => TRUE,
-          'card_uuid' => $uuid,
-          'card_title' => $title,
-          'existing_ideas' => $existing_count,
-        ],
-      );
-    }
-
-    try {
-      // Get site context.
-      $site_structure = $this->contentAnalyzer->getSiteStructure();
-      $sitemap_urls = $this->contentAnalyzer->getSitemapUrls();
-
-      // Get default provider and model.
-      $defaults = $this->aiProvider->getDefaultProviderForOperationType('chat');
-      $provider = $this->aiProvider->createInstance($defaults['provider_id']);
-
-      // Build prompt.
-      $prompt = sprintf(
-        "Based on this website's content (homepage: %s, %d pages in sitemap), " .
-        "generate 5 additional, unique content ideas for the topic \"%s\" in the " .
-        "\"%s\" category. Return ONLY a JSON array of strings.",
-        $site_structure['homepage']['title'] ?? 'Unknown',
-        count($sitemap_urls['urls'] ?? []),
-        $title,
-        $section,
-      );
-
-      $messages = new ChatInput([
-        new ChatMessage('user', $prompt),
-      ]);
-
-      $response = $provider->chat($messages, $defaults['model_id'], ['content_strategy']);
-      $text = $response->getNormalized()->getText();
-
-      // Extract JSON array from response.
-      $start = strpos($text, '[');
-      if ($start === FALSE) {
-        return $this->error('AI returned invalid response format.');
-      }
-      $json_candidate = substr($text, $start);
-      $ideas = Json::decode($json_candidate);
-      if (!is_array($ideas)) {
-        return $this->error('AI returned invalid JSON.');
-      }
-
-      // Normalize and append ideas.
-      $normalized_ideas = $this->storage->normalizeIdeasWithUuids($ideas);
-      $this->storage->appendIdeasByUuid($section, $uuid, $normalized_ideas);
-
-      return $this->success(sprintf('Generated %d new ideas for "%s".', count($normalized_ideas), $title), [
-        'card_uuid' => $uuid,
-        'new_ideas' => array_map(fn($idea) => ['uuid' => $idea['uuid'], 'text' => $idea['text']], $normalized_ideas),
-      ]);
-    }
-    catch (\Exception $e) {
-      return $this->error('Failed to generate more ideas.', [$e->getMessage()]);
-    }
-  }
-
-  /**
-   * Adds more recommendation cards to a category.
-   */
-  #[CLI\Command(name: 'acs:generate:add', aliases: ['acs-ga', 'acs:g:add'])]
-  #[CLI\Argument(name: 'section', description: 'Category machine name')]
-  #[CLI\Option(name: 'dry-run', description: 'Preview without saving')]
-  #[CLI\Help(description: '[YAML] Add more recommendation cards to a category.')]
-  #[CLI\Usage(name: 'drush acs:generate:add authority_topics -l https://example.com', description: 'Add more cards to a category')]
-  public function generateAdd(
-    string $section,
-    array $options = ['dry-run' => FALSE],
-  ): string {
-    $this->switchToAdmin();
-
-    return $this->generateForCategory($section, (bool) $options['dry-run']);
   }
 
   /**
@@ -422,7 +220,7 @@ class GenerationCommands extends AcsCommandsBase {
     );
 
     $defaults = $this->aiProvider->getDefaultProviderForOperationType('chat');
-    $provider = $this->aiProvider->createInstance($defaults['provider_id']);
+    $provider = $this->aiProvider->createInstance($defaults['provider_id'] ?? '');
 
     $messages = new ChatInput([
       new ChatMessage('system', $system_message),
