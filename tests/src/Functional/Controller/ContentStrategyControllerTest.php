@@ -49,7 +49,7 @@ class ContentStrategyControllerTest extends BrowserTestBase {
     // Create a user with admin permissions.
     $this->adminUser = $this->drupalCreateUser([
       'access administration pages',
-      'view ai content strategy recommendations',
+      'access ai content strategy',
     ]);
   }
 
@@ -65,7 +65,7 @@ class ContentStrategyControllerTest extends BrowserTestBase {
     $this->drupalLogin($this->adminUser);
     $this->drupalGet('/admin/reports/ai/content-strategy');
     $this->assertSession()->statusCodeEquals(200);
-    $this->assertSession()->pageTextContains('AI Content Strategy Recommendations');
+    $this->assertSession()->pageTextContains('AI Content Strategy');
   }
 
   /**
@@ -93,7 +93,7 @@ class ContentStrategyControllerTest extends BrowserTestBase {
 
     // Create a user with specific permissions.
     $privileged_user = $this->drupalCreateUser([
-      'view ai content strategy recommendations',
+      'access ai content strategy',
     ]);
     $this->drupalLogin($privileged_user);
     $this->drupalGet('/admin/reports/ai/content-strategy');
