@@ -2,36 +2,55 @@
 
 declare(strict_types=1);
 
-namespace Drupal\ai_content_strategy\Drush\Commands;
+namespace Drupal\ai_content_strategy\Command;
 
 use Drupal\ai_content_strategy\Service\RecommendationStorageService;
-use Drush\Attributes as CLI;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Drush commands for exporting AI Content Strategy data.
+ * Exports recommendations.
  */
-class ExportCommands extends AcsCommandsBase {
+#[AsCommand(
+  name: 'acs:export',
+  description: 'Export recommendations in yaml, json, or csv format. Without --file, outputs raw content (no YAML envelope) for piping. With --file, returns YAML success envelope.',
+  aliases: ['acs-e'],
+)]
+class ExportCommand extends AcsCommandBase {
 
   public function __construct(
+    #[Autowire(service: 'ai_content_strategy.recommendation_storage')]
     protected readonly RecommendationStorageService $storage,
   ) {
     parent::__construct();
   }
 
   /**
-   * Exports recommendations.
+   * {@inheritdoc}
    */
-  #[CLI\Command(name: 'acs:export', aliases: ['acs-e'])]
-  #[CLI\Option(name: 'format', description: 'Output format: yaml (default), json, csv')]
-  #[CLI\Option(name: 'category', description: 'Filter by category ID')]
-  #[CLI\Option(name: 'file', description: 'Write output to file instead of stdout')]
-  #[CLI\Help(description: 'Export recommendations in yaml, json, or csv format. Without --file, outputs raw content (no YAML envelope) for piping. With --file, returns YAML success envelope.')]
-  #[CLI\Usage(name: 'drush acs:export', description: 'Export as YAML to stdout')]
-  #[CLI\Usage(name: 'drush acs:export --format=json', description: 'Export as JSON')]
-  #[CLI\Usage(name: 'drush acs:export --format=csv --file=export.csv', description: 'Export as CSV to file')]
-  #[CLI\Usage(name: 'drush acs:export --format=json | jq .', description: 'Pipe JSON to jq')]
-  public function export(array $options = ['format' => 'yaml', 'category' => '', 'file' => '']): string {
+  protected function configure(): void {
+    $this
+      ->addOption('format', NULL, InputOption::VALUE_REQUIRED, 'Output format: yaml (default), json, csv', 'yaml')
+      ->addOption('category', NULL, InputOption::VALUE_REQUIRED, 'Filter by category ID', '')
+      ->addOption('file', NULL, InputOption::VALUE_REQUIRED, 'Write output to file instead of stdout', '')
+      ->addUsages([
+        'acs:export',
+        'acs:export --format=json',
+        'acs:export --format=csv --file=export.csv',
+        'acs:export --format=json | jq .',
+      ]);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function process(InputInterface $input): string {
     $this->switchToAdmin();
+
+    $category = (string) $input->getOption('category');
+    $file = (string) $input->getOption('file');
 
     $stored = $this->storage->getStoredData();
     if (!$stored || empty($stored['data'])) {
@@ -43,10 +62,10 @@ class ExportCommands extends AcsCommandsBase {
     $categories = $this->storage->loadEnabledCategories();
 
     // Filter by category if specified.
-    if (!empty($options['category'])) {
+    if (!empty($category)) {
       $filtered = [];
-      if (isset($recommendations[$options['category']])) {
-        $filtered[$options['category']] = $recommendations[$options['category']];
+      if (isset($recommendations[$category])) {
+        $filtered[$category] = $recommendations[$category];
       }
       $recommendations = $filtered;
     }
@@ -55,30 +74,30 @@ class ExportCommands extends AcsCommandsBase {
       return $this->error('No recommendations match the specified filters.');
     }
 
-    $format = $options['format'] ?: 'yaml';
+    $format = $input->getOption('format') ?: 'yaml';
     $output = match ($format) {
       'json' => $this->exportJson($recommendations, $categories, $stored),
       'csv' => $this->exportCsv($recommendations, $categories),
       default => $this->exportYaml($recommendations, $categories, $stored),
     };
 
-    if (!empty($options['file'])) {
-      $dir = dirname($options['file']);
+    if (!empty($file)) {
+      $dir = dirname($file);
       if (!is_dir($dir) || !is_writable($dir)) {
         return $this->error(
-          sprintf('Cannot write to "%s".', $options['file']),
+          sprintf('Cannot write to "%s".', $file),
           ['Directory does not exist or is not writable.']
         );
       }
-      $result = file_put_contents($options['file'], $output);
+      $result = file_put_contents($file, $output);
       if ($result === FALSE) {
         return $this->error(
-          sprintf('Failed to write to "%s".', $options['file'])
+          sprintf('Failed to write to "%s".', $file)
         );
       }
-      return $this->success(sprintf('Exported to %s.', $options['file']), [
+      return $this->success(sprintf('Exported to %s.', $file), [
         'format' => $format,
-        'file' => $options['file'],
+        'file' => $file,
       ]);
     }
 
