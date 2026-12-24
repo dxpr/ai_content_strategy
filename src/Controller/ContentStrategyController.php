@@ -621,7 +621,7 @@ class ContentStrategyController extends ControllerBase {
           // Convert HTML to plain text.
           $text = strip_tags($html);
           // Normalize whitespace.
-          $text = preg_replace('/\s+/', ' ', trim($text));
+          $text = preg_replace('/\s+/', ' ', trim($text, " \n\r\t\v\0"));
           // Trim to reasonable length.
           return Unicode::truncate($text, 1000, TRUE, TRUE);
         }
@@ -1460,7 +1460,7 @@ EOT;
 
         case 'link':
           if ($idea_uuid !== NULL) {
-            $link_value = strip_tags(trim($value));
+            $link_value = strip_tags(trim($value, " \n\r\t\v\0"));
             $this->recommendationStorage->updateIdeaFieldByUuid($section, $uuid, $idea_uuid, 'link', $link_value);
 
             // Render the updated link area using the IdeaRowBuilder service.

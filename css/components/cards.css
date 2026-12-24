@@ -19,10 +19,10 @@
 
 /* Recommendation Cards */
 .recommendation-item {
-  background: var(--gin-bg-layer, white);
-  color: var(--gin-color-text, inherit);
+  background: var(--gin-bg-layer, var(--admin-color-bg-surface, white));
+  color: var(--gin-color-text, var(--admin-color-text, inherit));
   padding: 1.5rem;
-  border: 1px solid var(--gin-border-color, #e0e0e0);
+  border: 1px solid var(--gin-border-color, var(--admin-color-border, #e0e0e0));
   border-radius: 8px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
@@ -42,7 +42,7 @@
 
 .recommendation-item p {
   margin-bottom: 1rem;
-  color: var(--gin-color-text, #4a4a4a);
+  color: var(--gin-color-text, var(--admin-color-text, #4a4a4a));
 }
 
 /* Recommendation Actions */
@@ -65,19 +65,19 @@
 }
 
 .priority-badge.high {
-  background-color: var(--gin-bg-danger-light, #fef2f2);
-  color: var(--gin-color-danger, #dc2626);
-  border: 1px solid var(--gin-bg-danger-light, #fecaca);
+  background-color: var(--gin-bg-danger-light, var(--admin-color-bg-error, #fef2f2));
+  color: var(--gin-color-danger, var(--admin-color-error, #dc2626));
+  border: 1px solid var(--gin-bg-danger-light, var(--admin-color-bg-error, #fecaca));
 }
 
 .priority-badge.medium {
-  background-color: var(--gin-bg-warning-light, #fffbeb);
-  color: var(--gin-color-warning, #d97706);
-  border: 1px solid var(--gin-bg-warning-light, #fef3c7);
+  background-color: var(--gin-bg-warning-light, var(--admin-color-bg-warning, #fffbeb));
+  color: var(--gin-color-warning, var(--admin-color-warning, #d97706));
+  border: 1px solid var(--gin-bg-warning-light, var(--admin-color-bg-warning, #fef3c7));
 }
 
 .priority-badge.low {
-  background-color: var(--gin-bg-green-light, #f0fdf4);
-  color: var(--gin-color-green, #16a34a);
-  border: 1px solid var(--gin-bg-green-light, #dcfce7);
+  background-color: var(--gin-bg-green-light, var(--admin-color-bg-success, #f0fdf4));
+  color: var(--gin-color-green, var(--admin-color-success, #16a34a));
+  border: 1px solid var(--gin-bg-green-light, var(--admin-color-bg-success, #dcfce7));
 }

@@ -2,35 +2,44 @@
 
 declare(strict_types=1);
 
-namespace Drupal\ai_content_strategy\Drush\Commands;
+namespace Drupal\ai_content_strategy\Command;
 
-use Drush\Attributes as CLI;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 
 /**
- * Drush command for AI coding assistant setup.
+ * Installs AI skill files to the project root.
  */
-final class SetupCommands extends AcsCommandsBase {
+#[AsCommand(
+  name: 'acs:setup-ai',
+  description: '[YAML] Installs AI Content Strategy skill files so coding assistants can discover acs:* commands.',
+  aliases: ['acs-sa'],
+)]
+class SetupAiCommand extends AcsCommandBase {
 
   /**
-   * Installs AI skill files to the project root.
+   * {@inheritdoc}
    */
-  #[CLI\Command(name: 'acs:setup-ai', aliases: ['acs-sa'])]
-  #[CLI\Help(description: '[YAML] Installs AI Content Strategy skill files so coding assistants can discover acs:* commands.')]
-  #[CLI\Option(name: 'host', description: 'Target: claude, agents, or all (default: all)')]
-  #[CLI\Option(name: 'check', description: 'Check if installed files are up to date (no changes made)')]
-  #[CLI\Usage(name: 'drush acs:setup-ai', description: 'Install for all AI tools')]
-  #[CLI\Usage(name: 'drush acs:setup-ai --check', description: 'Check if skill files are up to date')]
-  #[CLI\Usage(name: 'drush acs-sa --host=claude', description: 'Install for Claude Code only')]
-  #[CLI\Usage(name: 'drush acs-sa --host=agents', description: 'Install for Codex/Gemini/Copilot/Cursor')]
-  public function setupAi(
-    array $options = [
-      'host' => 'all',
-      'check' => FALSE,
-    ],
-  ): string {
+  protected function configure(): void {
+    $this
+      ->addOption('host', NULL, InputOption::VALUE_REQUIRED, 'Target: claude, agents, or all (default: all)', 'all')
+      ->addOption('check', NULL, InputOption::VALUE_NONE, 'Check if installed files are up to date (no changes made)')
+      ->addUsages([
+        'acs:setup-ai',
+        'acs:setup-ai --check',
+        'acs-sa --host=claude',
+        'acs-sa --host=agents',
+      ]);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function process(InputInterface $input): string {
     $modulePath = $this->getModulePath();
     $projectRoot = $this->getProjectRoot();
-    $host = $options['host'] ?? 'all';
+    $host = $input->getOption('host') ?? 'all';
 
     if ($modulePath === NULL) {
       return $this->error('Could not determine ai_content_strategy module path.');
@@ -42,7 +51,7 @@ final class SetupCommands extends AcsCommandsBase {
       return $this->error('Invalid --host value. Use: claude, agents, or all.');
     }
 
-    if ($options['check']) {
+    if ($input->getOption('check')) {
       return $this->checkSkillFiles($modulePath, $projectRoot, $host);
     }
 

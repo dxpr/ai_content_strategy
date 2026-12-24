@@ -118,7 +118,7 @@ class RecommendationCategoryForm extends EntityForm {
     parent::validateForm($form, $form_state);
 
     // Validate instructions are not empty.
-    $instructions = trim($form_state->getValue('instructions'));
+    $instructions = trim($form_state->getValue('instructions'), " \n\r\t\v\0");
     if (empty($instructions)) {
       $form_state->setErrorByName('instructions', $this->t('AI instructions cannot be empty.'));
     }

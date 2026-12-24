@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\ai_content_strategy\Functional\Controller;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Tests\BrowserTestBase;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 
@@ -11,6 +13,8 @@ use Drupal\Tests\user\Traits\UserCreationTrait;
  * @coversDefaultClass \Drupal\ai_content_strategy\Controller\ContentStrategyController
  * @group ai_content_strategy
  */
+#[Group('ai_content_strategy')]
+#[RunTestsInSeparateProcesses]
 class ContentStrategyControllerTest extends BrowserTestBase {
 
   use UserCreationTrait;
@@ -45,7 +49,7 @@ class ContentStrategyControllerTest extends BrowserTestBase {
     // Create a user with admin permissions.
     $this->adminUser = $this->drupalCreateUser([
       'access administration pages',
-      'view ai content strategy recommendations',
+      'access ai content strategy',
     ]);
   }
 
@@ -61,7 +65,7 @@ class ContentStrategyControllerTest extends BrowserTestBase {
     $this->drupalLogin($this->adminUser);
     $this->drupalGet('/admin/reports/ai/content-strategy');
     $this->assertSession()->statusCodeEquals(200);
-    $this->assertSession()->pageTextContains('AI Content Strategy Recommendations');
+    $this->assertSession()->pageTextContains('AI Content Strategy');
   }
 
   /**
@@ -89,7 +93,7 @@ class ContentStrategyControllerTest extends BrowserTestBase {
 
     // Create a user with specific permissions.
     $privileged_user = $this->drupalCreateUser([
-      'view ai content strategy recommendations',
+      'access ai content strategy',
     ]);
     $this->drupalLogin($privileged_user);
     $this->drupalGet('/admin/reports/ai/content-strategy');

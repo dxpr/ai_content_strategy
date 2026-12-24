@@ -164,7 +164,7 @@ class ContentAnalyzer {
     $list_count = 0;
 
     foreach ($nodes as $node) {
-      $text = trim($node->textContent);
+      $text = trim($node->textContent, " \n\r\t\v\0");
       if ($text === '') {
         continue;
       }
@@ -187,16 +187,16 @@ class ContentAnalyzer {
     $result = implode("\n\n", $parts);
     $result = preg_replace('/[ \t]+/', ' ', $result);
     $result = preg_replace('/\n{3,}/', "\n\n", $result);
-    $result = mb_substr(trim($result), 0, 8000);
+    $result = mb_substr(trim($result, " \n\r\t\v\0"), 0, 8000);
 
     // Fall back to stripped full text when structured extraction yields too little.
     if (mb_strlen($result) < 100) {
       $body = $xpath->query('//body');
       if ($body->length > 0) {
-        $full_text = trim($body->item(0)->textContent);
+        $full_text = trim($body->item(0)->textContent, " \n\r\t\v\0");
         $full_text = preg_replace('/[ \t]+/', ' ', $full_text);
         $full_text = preg_replace('/\n{3,}/', "\n\n", $full_text);
-        $fallback = mb_substr(trim($full_text), 0, 8000);
+        $fallback = mb_substr(trim($full_text, " \n\r\t\v\0"), 0, 8000);
         if (mb_strlen($fallback) > mb_strlen($result)) {
           return $fallback;
         }
@@ -401,7 +401,7 @@ class ContentAnalyzer {
     $has_directives = FALSE;
 
     foreach ($lines as $line) {
-      $line = trim($line);
+      $line = trim($line, " \n\r\t\v\0");
 
       if ($line === '' || str_starts_with($line, '#')) {
         if ($current_agents !== []) {
@@ -420,7 +420,7 @@ class ContentAnalyzer {
           $blocks_all = FALSE;
           $has_directives = FALSE;
         }
-        $current_agents[] = trim($matches[1]);
+        $current_agents[] = trim($matches[1], " \n\r\t\v\0");
       }
       else {
         $has_directives = TRUE;
@@ -469,7 +469,7 @@ class ContentAnalyzer {
         }
         $content = $response->getBody()->getContents();
         $result['exists'] = TRUE;
-        $result['content_preview'] = mb_substr(trim($content), 0, 500);
+        $result['content_preview'] = mb_substr(trim($content, " \n\r\t\v\0"), 0, 500);
         $result['summary'] = 'llms.txt found (' . strlen($content) . ' bytes).';
       }
       else {

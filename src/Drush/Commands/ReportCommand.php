@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\ai_content_strategy\Drush\Commands;
+
+use Drupal\ai_content_strategy\Command\ReportCommand as BaseCommand;
+use Drupal\Core\DependencyInjection\AutowireTrait;
+use Symfony\Component\Console\Attribute\AsCommand;
+
+/**
+ * Makes the acs:report command available to Drush 13.
+ *
+ * Drush 13 does not load commands from src/Command; the command itself lives
+ * in \Drupal\ai_content_strategy\Command\ReportCommand.
+ */
+#[AsCommand(
+  name: 'acs:report',
+  description: '[YAML] Full recommendation report, optionally filtered by category or priority.',
+  aliases: ['acs-r'],
+)]
+final class ReportCommand extends BaseCommand {
+
+  use AutowireTrait;
+
+}

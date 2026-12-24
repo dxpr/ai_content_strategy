@@ -27,6 +27,19 @@ ai_content_strategy.prompts:
         prompt_template:
           type: text
           label: 'Generate more prompt template'
+    add_more_recommendations:
+      type: sequence
+      label: 'Add more recommendations prompts, keyed by category'
+      sequence:
+        type: mapping
+        label: 'Category prompts'
+        mapping:
+          system:
+            type: text
+            label: 'System prompt'
+          user:
+            type: text
+            label: 'User prompt'
 
 ai_content_strategy.recommendation_category.*:
   type: config_entity
