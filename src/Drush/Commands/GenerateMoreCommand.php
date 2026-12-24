@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Drupal\ai_content_strategy\Drush\Commands;
 
 use Drupal\ai_content_strategy\Command\GenerateMoreCommand as BaseCommand;
-use Drush\Commands\AutowireTrait;
+use Drupal\Core\DependencyInjection\AutowireTrait;
 use Symfony\Component\Console\Attribute\AsCommand;
 
 /**
