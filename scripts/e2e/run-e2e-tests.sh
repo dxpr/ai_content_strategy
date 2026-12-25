@@ -38,7 +38,7 @@ mkdir -p web/modules/contrib
 ln -s "$MODULE_DIR" web/modules/contrib/ai_content_strategy
 
 # Install Drush and AI module dependency.
-composer require drush/drush drupal/ai --quiet --no-interaction
+composer require 'drush/drush:^13.8' drupal/ai --quiet --no-interaction
 
 # Install Drupal with SQLite.
 ./vendor/bin/drush site:install standard \
